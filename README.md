@@ -23,6 +23,8 @@ PortraitForge drives a local [ComfyUI](https://github.com/comfyanonymous/ComfyUI
 
 **Curation**
 - Matrix views (characters × styles), per-style browsing, a **global pick** per character, completion tracking and a "to do" filter.
+- **Filters** combine across every view: sex, "to do", "with images", a name search (e.g. `Kisaragi`) and, for games whose toolkit tells where textures come from, the image kind (portraits / sprites / illustrations). Bulk "generate missing" and "generate X of each" only target the filtered characters.
+- Artist columns sorted by name or in a custom drag-and-drop order (Options > Artists).
 - Zoomable comparison lightbox with dense A/B/C/D mode, background switcher, keyboard-driven triage.
 - **Undo-able deletes** (trash + Ctrl+Z), custom drag-and-drop ordering, multi-game support.
 - **Export**: selected images are resized to each original texture's exact size and installed into your texture pack folder, with automatic backup of the pack's originals.

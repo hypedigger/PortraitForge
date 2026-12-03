@@ -56,7 +56,9 @@ DEFAULT_SETTINGS = {"regen_count": 2, "hidden_styles": [],
                     "lb_dense": False, "lb_bg": "grey", "notify_done": False,
                     "lang": "fr", "user_presets": {},
                     "show_stem_col": False,
-                    "usage_count": 0, "support_optout": False}
+                    "usage_count": 0, "support_optout": False,
+                    # ordre des artistes : "name" (alphabetique) ou "custom"
+                    "styles_sort": "name", "styles_order": []}
 
 
 def apply_runtime_settings(s):
@@ -724,6 +726,7 @@ class Handler(BaseHTTPRequestHandler):
             self._json({"styles": styles,
                         "portraits": [{"stem": x["stem"], "name": x["name"]}
                                       for x in xs.list_portraits()],
+                        "kinds": xs.portrait_kinds(),
                         "variants": list_variants(),
                         "selections": xs.load_selections(),
                         "excluded": sorted(xs.load_excluded()),
@@ -1278,10 +1281,14 @@ class Handler(BaseHTTPRequestHandler):
                     "steps": body.get("steps"), "cfg": body.get("cfg"),
                    "mask_mode": body.get("mask_mode")}
             sex = body.get("sex")
+            # filtres de l'interface (nom, type) : liste explicite de stems
+            only = set(body["stems"]) if isinstance(body.get("stems"), list) else None
             meta = xs.load_portrait_meta()
             jobs = []
             for pt in xs.list_portraits():
                 if pt["stem"] in excluded:
+                    continue
+                if only is not None and pt["stem"] not in only:
                     continue
                 if sex and ((meta.get(pt["stem"]) or {}).get("sex") or "male") != sex:
                     continue
@@ -1321,10 +1328,14 @@ class Handler(BaseHTTPRequestHandler):
                     "lora_enabled": body.get("lora_enabled", True),
                     "mask_mode": body.get("mask_mode")}
             sex = body.get("sex")
+            # filtres de l'interface (nom, type) : liste explicite de stems
+            only = set(body["stems"]) if isinstance(body.get("stems"), list) else None
             meta = xs.load_portrait_meta()
             jobs = []
             for pt in xs.list_portraits():
                 if pt["stem"] in excluded:
+                    continue
+                if only is not None and pt["stem"] not in only:
                     continue
                 if sex and ((meta.get(pt["stem"]) or {}).get("sex") or "male") != sex:
                     continue

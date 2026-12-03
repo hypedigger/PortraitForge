@@ -1242,6 +1242,28 @@ def _export_items(items, resize_to_original=None, install_to_pack=True,
             "mod": mod}
 
 
+def portrait_kinds():
+    """{stem: "sprite" | "portrait" | "illustration"} pour les jeux dont
+    l'exporteur decrit l'origine des images (_sources.json du toolkit) :
+    pose d'un personnage d'exploration ou texture-sprite -> sprite ; pose de
+    portrait de cockpit -> portrait ; illustration assemblee (.fmd) ->
+    illustration. Vide pour les jeux sans cette information (packs plats)."""
+    if EXPORTER is None:
+        return {}
+    out = {}
+    for name, v in (EXPORTER.sources() or {}).items():
+        stem = os.path.splitext(name)[0]
+        t = v.get("type")
+        if t == "mesh":
+            out[stem] = "illustration"
+        elif t == "pose":
+            ch = v.get("character") or stem.split("__")[0]
+            out[stem] = "portrait" if ch.lower().startswith("cockpit") else "sprite"
+        elif t == "region":
+            out[stem] = "sprite"
+    return out
+
+
 def previous_export_info():
     """Export precedent du jeu courant, pour le confirmer avant d'en refaire un.
 

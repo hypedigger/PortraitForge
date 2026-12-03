@@ -1,9 +1,40 @@
 let S=null, mode='matrix', style=null, popCtx=null;
 let todoOnly=false, genOnly=false, curStem=null, hoverCell=null, sexFilter='';
+let kindFilter='', nameFilter='';
 function effSexOf(stem){return (S.meta[stem]&&S.meta[stem].sex)||'male';}
+/* filtres type (sprite / portrait / illustration) et nom : communs a toutes
+   les vues, et transmis a "Generer les manquants" / "Generer X de chaque" */
+function kindOf(stem){return (S.kinds&&S.kinds[stem])||'';}
+function passesNameKind(stem){
+  if(kindFilter&&kindOf(stem)!==kindFilter) return false;
+  if(nameFilter&&!stem.toLowerCase().includes(nameFilter)) return false;
+  return true;
+}
+function setKindFilter(v){
+  kindFilter=v;
+  for(const b of document.querySelectorAll('#kindFilterWrap .sfb')) b.classList.toggle('on',b.dataset.k===v);
+  render();
+  if(mode==='prog'){_progWallKey='';progUpdate();}
+}
+let _nameT=null;
+function setNameFilter(v){
+  nameFilter=(v||'').trim().toLowerCase();
+  document.getElementById('nameFilter').classList.toggle('on',!!nameFilter);
+  clearTimeout(_nameT);
+  _nameT=setTimeout(()=>{render();if(mode==='prog'){_progWallKey='';progUpdate();}},200);
+}
+/* le filtre par type n'apparait que si le jeu distingue plusieurs types */
+function syncKindFilterUi(){
+  const kinds=new Set(Object.values(S.kinds||{}));
+  const w=document.getElementById('kindFilterWrap');
+  w.classList.toggle('show',kinds.size>1);
+  for(const b of w.querySelectorAll('.sfb.k')) b.style.display=kinds.has(b.dataset.k)?'':'none';
+  if(kindFilter&&!kinds.has(kindFilter)) kindFilter='';
+  for(const b of w.querySelectorAll('.sfb')) b.classList.toggle('on',b.dataset.k===kindFilter);
+}
 function setSexFilter(v){
   sexFilter=v;
-  for(const b of document.querySelectorAll('.sfb'))
+  for(const b of document.querySelectorAll('.sfb[data-v]'))
     b.classList.toggle('on',b.dataset.v===v);
   render();
   if(mode==='prog'){_progWallKey='';progUpdate();}
@@ -11,9 +42,23 @@ function setSexFilter(v){
 
 async function refresh(){ S = await (await fetch('/api/state')).json(); }
 
+/* ordre des artistes (Options > Artistes) : alphabetique, ou custom
+   (styles_order, les artistes absents de la liste a la fin par nom) */
+function sortedStyles(){
+  const s=S.settings||{};
+  const byName=(a,b)=>a.label.localeCompare(b.label,'fr',{sensitivity:'base'});
+  const list=S.styles.slice();
+  if(s.styles_sort==='custom'&&(s.styles_order||[]).length){
+    const pos={};
+    s.styles_order.forEach((k,i)=>{pos[k]=i;});
+    const p=st=>(st.key in pos)?pos[st.key]:1e6;
+    return list.sort((a,b)=>(p(a)-p(b))||byName(a,b));
+  }
+  return list.sort(byName);
+}
 function visStyles(){
   const hid=(S.settings&&S.settings.hidden_styles)||[];
-  return S.styles.filter(st=>!hid.includes(st.key));
+  return sortedStyles().filter(st=>!hid.includes(st.key));
 }
 let styleFilter='';
 function buildStyleSel(){
@@ -39,17 +84,22 @@ async function load(){
     if(style!==prev){popSyncStyle();await refresh();}
     render();
   };
-  document.getElementById('btnGame').textContent='🎮 '+(S.game?S.game.name:'?');
+  document.getElementById('btnGame').textContent='🎮 '+(S.game?S.game.name:'?');syncKindFilterUi();
+  syncKindFilterUi();
   /* F5 : restaurer l'onglet, le style, les filtres et le defilement */
   let ui=null;
   try{ui=JSON.parse(localStorage.getItem('pf_ui')||'null');}catch(e){}
   if(ui&&ui.game===_uiGameKey()){
     sexFilter=ui.sexFilter||'';
-    for(const b of document.querySelectorAll('.sfb')) b.classList.toggle('on',b.dataset.v===sexFilter);
+    for(const b of document.querySelectorAll('.sfb[data-v]')) b.classList.toggle('on',b.dataset.v===sexFilter);
     todoOnly=!!ui.todoOnly;
     document.getElementById('todoChk').checked=todoOnly;
     genOnly=!!ui.genOnly;
     document.getElementById('genChk').checked=genOnly;
+    kindFilter=ui.kindFilter||'';
+    nameFilter=ui.nameFilter||'';
+    document.getElementById('nameFilter').value=nameFilter;
+    document.getElementById('nameFilter').classList.toggle('on',!!nameFilter);
     if(ui.style&&colStyles().some(st=>st.key===ui.style)){
       style=ui.style;
       document.getElementById('styleSel').value=ui.style;
@@ -76,6 +126,7 @@ function saveUiState(){
     localStorage.setItem('pf_ui',JSON.stringify({
       game:_uiGameKey(), mode:mode, style:style,
       sexFilter:sexFilter, todoOnly:todoOnly, genOnly:genOnly,
+      kindFilter:kindFilter, nameFilter:nameFilter,
       y:window.scrollY, mx:mw?mw.scrollLeft:0, my:mw?mw.scrollTop:0}));
   }catch(e){}
 }
@@ -126,7 +177,7 @@ async function gameSelect(id){
   gameClose();
   await refresh();
   applyThumbSize(); buildStyleSel();
-  document.getElementById('btnGame').textContent='🎮 '+(S.game?S.game.name:'?');
+  document.getElementById('btnGame').textContent='🎮 '+(S.game?S.game.name:'?');syncKindFilterUi();
   _taggerAsked=false;
   setMode('tri'); /* premier ecran d'un jeu : trier les textures */
   toast('Jeu : '+(S.game?S.game.name:''));
@@ -140,7 +191,7 @@ async function gameAdd(){
   gameClose();
   await refresh();
   applyThumbSize(); buildStyleSel();
-  document.getElementById('btnGame').textContent='🎮 '+(S.game?S.game.name:'?');
+  document.getElementById('btnGame').textContent='🎮 '+(S.game?S.game.name:'?');syncKindFilterUi();
   _taggerAsked=false;
   setMode('tri'); /* premier ecran d'un nouveau jeu : trier les textures */
   toast('Jeu ajouté : '+(S.game?S.game.name:''));
@@ -189,6 +240,7 @@ async function navStyle(d){
 function visiblePortraits(){
   let ps=S.portraits.filter(p=>!S.excluded.includes(p.stem));
   if(sexFilter) ps=ps.filter(p=>effSexOf(p.stem)===sexFilter);
+  if(kindFilter||nameFilter) ps=ps.filter(p=>passesNameKind(p.stem));
   /* "avec images" : au moins une image generee (style courant en vue detail) */
   if(genOnly&&mode!=='tri'&&mode!=='prog')
     ps=ps.filter(p=>(mode==='detail')?!!(S.variants[style+'/'+p.stem]||[]).length
@@ -1314,8 +1366,11 @@ async function launchRegen(front){
     _lastCustomLora=body.lora;
   }
   let ep='/api/regen';
-  if(popCtx.kind==='missing'){ep='/api/regen_missing';body.sex=sexFilter||null;}
-  else if(popCtx.kind==='all'){ep='/api/regen_all';body.sex=sexFilter||null;}
+  /* generations en masse : filtres nom / type -> seulement les persos affiches */
+  const bulkStems=()=>(kindFilter||nameFilter)
+    ?S.portraits.filter(p=>passesNameKind(p.stem)).map(p=>p.stem):undefined;
+  if(popCtx.kind==='missing'){ep='/api/regen_missing';body.sex=sexFilter||null;body.stems=bulkStems();}
+  else if(popCtx.kind==='all'){ep='/api/regen_all';body.sex=sexFilter||null;body.stems=bulkStems();}
   else{
     body.stem=popCtx.stem;
     body.front=!!front;
@@ -1520,19 +1575,59 @@ function optOpen(){
   document.getElementById('optDnRow').style.display=useStyleDn?'none':'';
   if(!useStyleDn){document.getElementById('optDn').value=s.default_denoise;
     document.getElementById('optDnVal').textContent=(+s.default_denoise).toFixed(2);}
+  fillOptStyles();
+  document.getElementById('optpop').style.display='block';
+}
+/* liste des artistes des Options, dans l'ordre courant ; en mode custom,
+   chaque ligne se deplace par glisser-deposer (poignee ⠿) */
+function fillOptStyles(){
+  const s=S.settings||{};
   const hid=s.hidden_styles||[];
+  const custom=s.styles_sort==='custom';
+  document.getElementById('optStylesSort').value=custom?'custom':'name';
   const box=document.getElementById('optStyles');
   box.innerHTML='';
-  for(const st of S.styles){
+  box.classList.toggle('dnd',custom);
+  for(const st of sortedStyles()){
     const l=document.createElement('label');
-    l.innerHTML='<input type="checkbox" '+(hid.includes(st.key)?'':'checked')+'> '+st.label+
+    l.innerHTML=(custom?'<span class="ohandle" title="glisser pour déplacer">⠿</span>':'')+
+      '<input type="checkbox" '+(hid.includes(st.key)?'':'checked')+'> '+_esc(st.label)+
       ' <a href="#" class="gotoStyleLnk" title="ouvrir la fiche dans Par style">fiche&nbsp;→</a>';
     l.querySelector('input').onchange=optSave;
     l.querySelector('a').onclick=(e)=>{e.preventDefault();e.stopPropagation();optClose();gotoStyle(st.key);};
     l.dataset.key=st.key;
+    if(custom){
+      l.draggable=true;
+      l.ondragstart=e=>{l.classList.add('odrag');e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',st.key);};
+      l.ondragend=()=>{l.classList.remove('odrag');for(const x of box.querySelectorAll('.odover')) x.classList.remove('odover');};
+      l.ondragover=e=>{e.preventDefault();l.classList.add('odover');};
+      l.ondragleave=()=>l.classList.remove('odover');
+      l.ondrop=e=>{
+        e.preventDefault();l.classList.remove('odover');
+        const src=box.querySelector('label[data-key="'+CSS.escape(e.dataTransfer.getData('text/plain'))+'"]');
+        if(!src||src===l) return;
+        /* vers le bas : apres la cible ; vers le haut : avant */
+        const labels=[...box.children];
+        if(labels.indexOf(src)<labels.indexOf(l)) l.after(src); else l.before(src);
+        optStylesOrderSave();
+      };
+    }
     box.appendChild(l);
   }
-  document.getElementById('optpop').style.display='block';
+}
+async function optStylesOrderSave(){
+  const order=[...document.querySelectorAll('#optStyles label')].map(l=>l.dataset.key);
+  Object.assign(S.settings=S.settings||{},{styles_sort:'custom',styles_order:order});
+  await fetch('/api/settings',{method:'POST',body:JSON.stringify({styles_sort:'custom',styles_order:order})});
+  buildStyleSel();render();
+}
+async function optStylesSortChange(v){
+  const s=S.settings=S.settings||{};
+  s.styles_sort=v;
+  /* premier passage en custom : l'ordre affiche (alphabetique) sert de base */
+  if(v==='custom'&&!(s.styles_order||[]).length) s.styles_order=sortedStyles().map(st=>st.key);
+  await fetch('/api/settings',{method:'POST',body:JSON.stringify({styles_sort:v,styles_order:s.styles_order||[]})});
+  fillOptStyles();buildStyleSel();render();
 }
 function optClose(){document.getElementById('optpop').style.display='none';}
 /* retire du jeu toutes les textures installees par l'app */
@@ -2041,6 +2136,7 @@ async function progUpdate(){
     if(el) el.innerHTML=h;
     let items=r.items;
     if(sexFilter) items=items.filter(it=>effSexOf(it.stem)===sexFilter);
+    if(kindFilter||nameFilter) items=items.filter(it=>passesNameKind(it.stem));
     const key=items.map(i=>i.file).join(',');
     if(key!==_progWallKey){
       _progWallKey=key;
@@ -2145,6 +2241,7 @@ function renderTri(){
    '<div class="triwrap" id="triwrap">';
   for(const p of S.portraits){
     if(sexFilter&&effSexOf(p.stem)!==sexFilter) continue;
+    if((kindFilter||nameFilter)&&!passesNameKind(p.stem)) continue;
     const ex=S.excluded.includes(p.stem);
     h+='<div class="tcard '+(ex?'keep':'gen')+'" draggable="true" data-stem="'+p.stem+'" '+
       'data-tip="'+p.stem+' · clic : basculer Stylisé / Garder l\'original · Shift+clic : sélectionner une plage · Ctrl+clic : ajouter à la sélection · glisser : réordonner" '+

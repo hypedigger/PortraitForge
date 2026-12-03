@@ -1,17 +1,22 @@
 <!doctype html><html><head><meta charset="utf-8">
 <title>PortraitForge</title><link rel="stylesheet" href="/static/app.css"></head><body>
-<header><h1 id="appTitle">PortraitForge</h1>
+<header>
 <button id="btnGame" onclick="gameOpen()" title="changer de jeu">🎮</button>
 <div class="tabs">
- <button id="tabM" onclick="setMode('matrix')">Vue d'ensemble</button>
- <button id="tabD" onclick="setMode('detail')">Par style</button>
- <button id="tabX" onclick="setMode('mix')">Sélection globale</button>
- <button id="tabP" onclick="setMode('prog')">Génération</button>
  <button id="tabT" onclick="setMode('tri')">Tri des textures</button>
+ <span class="tabsep"></span>
+ <div class="tabgroup" title="choisir les images">
+  <button id="tabM" onclick="setMode('matrix')">Vue d'ensemble</button>
+  <button id="tabD" onclick="setMode('detail')">Par style</button>
+  <button id="tabX" onclick="setMode('mix')" title="une image par personnage, celle qui sera exportée vers le jeu">📤 Sélection globale</button>
+ </div>
+ <span class="tabsep"></span>
+ <button id="tabP" onclick="setMode('prog')">Génération</button>
 </div>
 <button id="btnHelp" onclick="helpOpen()" title="raccourcis clavier (touche ?)">?</button>
 <button id="btnOpt" onclick="optOpen()" title="options de l'app">⚙ Options</button>
 <button id="btnQuit" onclick="quitApp()" title="fermer PortraitForge : arrête ComfyUI, puis le serveur (la file d'attente est conservée)">⏻</button>
+<h1 id="appTitle" onclick="gameOpen()" title="changer de jeu">PortraitForge</h1>
 <div id="genbar">
  <span class="gbico" id="gbIco">⚙</span>
  <div class="gbmain">
@@ -32,8 +37,15 @@
   <button class="sfb f" data-v="female" onclick="setSexFilter('female')">♀</button>
   <button class="sfb o" data-v="other" onclick="setSexFilter('other')">✎</button>
  </span>
- <label id="todoWrap" title="n'afficher que les personnages sans sélection"><input type="checkbox" id="todoChk" onchange="todoOnly=this.checked;render()"> à traiter</label>
- <label id="genWrap" title="n'afficher que les personnages ayant au moins une image générée (dans le style courant en vue Par style)"><input type="checkbox" id="genChk" onchange="genOnly=this.checked;render()"> avec images</label>
+ <span id="kindFilterWrap" title="n'afficher qu'un type d'images (jeux dont le toolkit indique l'origine des textures)">
+  <button class="sfb" data-k="" onclick="setKindFilter('')">Tout</button>
+  <button class="sfb k" data-k="portrait" onclick="setKindFilter('portrait')" title="portraits (visages du cockpit en combat)">🙂 Portraits</button>
+  <button class="sfb k" data-k="sprite" onclick="setKindFilter('sprite')" title="sprites (personnages qui se déplacent dans les décors)">🏃 Sprites</button>
+  <button class="sfb k" data-k="illustration" onclick="setKindFilter('illustration')" title="illustrations (personnages en grand, assemblés)">🖼 Illustrations</button>
+ </span>
+ <input id="nameFilter" class="selfilter namefilter" placeholder="🔍 nom (ex : Kisaragi)" title="n'afficher que les images dont le nom contient ce texte — pris en compte aussi par « Générer les manquants » et « Générer X de chaque »" oninput="setNameFilter(this.value)">
+ <label id="todoWrap" class="fchk" title="n'afficher que les personnages sans sélection"><input type="checkbox" id="todoChk" onchange="todoOnly=this.checked;render()"> à traiter</label>
+ <label id="genWrap" class="fchk" title="n'afficher que les personnages ayant au moins une image générée (dans le style courant en vue Par style)"><input type="checkbox" id="genChk" onchange="genOnly=this.checked;render()"> avec images</label>
  <button class="primary" id="btnExport" onclick="exportSel()"><span id="expLabel">Exporter</span> <span class="badge" id="selCount">0</span></button>
  <button id="btnDelUnsel" class="dangerbtn" onclick="deleteStyleImages(true)" title="supprime les images non sélectionnées de ce style (avec confirmation)">🗑 Non sélectionnées</button>
  <button id="btnDelStyle" class="dangerbtn" onclick="deleteStyleImages(false)" title="supprime TOUTES les images générées de ce style — les originaux sont conservés (avec confirmation)">🗑 Tout le style</button>
@@ -169,7 +181,12 @@
   <div><label title="colonne avec le nom de fichier du personnage dans Vue d'ensemble et Sélection globale. Masquée par défaut : le nom et les actions sont dans l'infobulle de l'image Original"><input type="checkbox" id="optStemCol" onchange="optStemColToggle()"> Afficher la colonne Perso (nom du fichier) ⓘ</label></div>
  </div>
  <div id="osecA" class="osec" style="display:none">
-  <label>Artistes affichés :</label>
+  <div class="qty" style="justify-content:space-between"><label>Artistes affichés :</label>
+   <span><label title="ordre des colonnes d'artistes dans toutes les vues">Ordre :</label>
+   <select id="optStylesSort" onchange="optStylesSortChange(this.value)">
+    <option value="name">par nom</option>
+    <option value="custom">custom (glisser-déposer)</option>
+   </select></span></div>
   <div id="optStyles" class="optstyles"></div>
   <div style="margin-top:8px;font-size:12px;color:var(--dim);font-style:italic">
    Les réglages par style (LoRA, denoise, ControlNet) se font dans l'onglet
