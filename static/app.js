@@ -2529,22 +2529,56 @@ async function regenMissing(){
 }
 /* rapport de complétude : persos sans aucune image exportable (ni choix
    explicite ni choix auto) — proposé avant un export global */
-function showExportReport(missing){
-  let h='<h3>⚠ Export incomplet — '+missing.length+' personnage'+(missing.length>1?'s':'')+' sans image choisie'+
-    ' <span style="font-size:12px;color:#9ab;font-weight:normal">(clic sur un personnage : ouvrir toutes ses versions)</span></h3>'+
-    '<div style="display:flex;flex-wrap:wrap;gap:10px">';
-  for(const p of missing){
-    h+='<div class="vcell" style="width:110px;text-align:center" onclick="verOpenAll(event,\''+p.stem+'\')">'+
-      '<img class="thumb" loading="lazy" src="/thumb/original/'+p.stem+'" style="width:110px;height:110px;object-fit:contain">'+
-      '<div style="font-size:10px;color:#9ab;overflow:hidden;text-overflow:ellipsis">'+p.stem+'</div></div>';
+/* confirmation avant export : export precedent (date, fichier(s)) et
+   personnages sans image (un simple compte, la liste s'affiche sur demande) */
+function fmtDateTime(ts){
+  try{return new Date(ts*1000).toLocaleString(window.PF_LANG==='en'?'en-GB':'fr-FR',
+    {day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});}catch(e){return '';}
+}
+function fmtBytes(n){
+  if(n>=1073741824) return (n/1073741824).toFixed(1).replace('.',',')+' Go';
+  if(n>=1048576) return (n/1048576).toFixed(1).replace('.',',')+' Mo';
+  return Math.max(1,Math.round(n/1024))+' Ko';
+}
+function showExportReport(missing,info){
+  missing=missing||[];
+  const n=S.portraits.filter(p=>{const c=finalChoice(p.stem);return c&&!c.none;}).length;
+  let h='<h3>📤 '+T('Confirmer l\'export')+'</h3>';
+  if(info&&info.exists){
+    const what=info.kind==='mod'
+      ?(info.count===1?(T('le mod')+' <b>'+_esc(info.file)+'</b> ('+fmtBytes(info.size)+')')
+                     :(info.count+' '+T('fichiers du mod')+' ('+fmtBytes(info.size)+')'))
+      :('<b>'+info.count+'</b> '+T('textures installées dans le pack'));
+    h+='<div class="exprev">⚠ '+T('Un export précédent existe : ')+what+'<br>'+
+      T('dernière modification le ')+'<b>'+fmtDateTime(info.date)+'</b> — '+
+      T('il sera remplacé par ce nouvel export.')+
+      '<div class="expdir">'+_esc(info.dir||'')+'</div></div>';
   }
-  h+='</div><div style="display:flex;justify-content:flex-end;gap:10px;margin-top:14px">'+
-    '<button onclick="verClose()">Annuler</button>'+
-    '<button class="primary" onclick="verClose();exportSel(true)">Exporter quand même ('+
-      S.portraits.filter(p=>{const c=finalChoice(p.stem);return c&&!c.none;}).length+' portraits)</button></div>';
+  if(missing.length){
+    h+='<div class="expmiss">'+missing.length+' '+(missing.length>1?T('personnages sans image choisie'):T('personnage sans image choisie'))+
+      ' '+T('— leur texture d\'origine reste en place.')+
+      ' <a href="#" onclick="event.preventDefault();expMissToggle(this)">'+T('afficher')+'</a></div>'+
+      '<div id="expMissList" style="display:none;flex-wrap:wrap;gap:10px;margin-top:8px">';
+    for(const p of missing){
+      h+='<div class="vcell" style="width:110px;text-align:center" onclick="verOpenAll(event,\''+p.stem+'\')" data-tip="'+_esc(p.stem)+' · clic : toutes les versions">'+
+        '<img class="thumb" loading="lazy" src="/thumb/original/'+p.stem+'" style="width:110px;height:110px;object-fit:contain">'+
+        '<div style="font-size:10px;color:#9ab;overflow:hidden;text-overflow:ellipsis">'+p.stem+'</div></div>';
+    }
+    h+='</div>';
+  }
+  h+='<div style="display:flex;justify-content:flex-end;gap:10px;margin-top:14px">'+
+    '<button onclick="verClose()">'+T('Annuler')+'</button>'+
+    '<button class="primary" onclick="verClose();exportSel(true)">'+
+      (mode==='detail'?T('Exporter ce style'):(T('Exporter')+' ('+n+' '+T('portraits')+')'))+'</button></div>';
   const vp=document.getElementById('verpop');
   vp.innerHTML=h; vp.style.display='block'; vp.scrollTop=0;
   document.getElementById('verpopbg').style.display='block';
+}
+function expMissToggle(a){
+  const l=document.getElementById('expMissList');
+  const open=l.style.display==='none';
+  l.style.display=open?'flex':'none';
+  a.textContent=open?T('masquer'):T('afficher');
 }
 /* ---------- voile d'attente pendant l'export / la reconstruction du mod ----------
    Affiche un spinner, la phase (images, redecoupage, mod), la derniere ligne du
@@ -2588,10 +2622,13 @@ async function exportSel(force){
   if(btn.disabled) return;
   const lbl=document.getElementById('expLabel');
   const old=lbl.textContent;
-  /* export global : verifier la completude d'abord */
-  if(mode!=='detail'&&!force){
-    const missing=S.portraits.filter(p=>!finalChoice(p.stem));
-    if(missing.length){showExportReport(missing);return;}
+  /* avant d'exporter : export precedent a remplacer ? personnages sans image ?
+     -> fenetre de confirmation (le bouton y relance exportSel(true)) */
+  if(!force){
+    const missing=(mode!=='detail')?S.portraits.filter(p=>!finalChoice(p.stem)):[];
+    let info={};
+    try{info=await (await fetch('/api/export_info')).json();}catch(e){}
+    if(missing.length||info.exists){showExportReport(missing,info);return;}
   }
   btn.disabled=true;btn.style.opacity='.55';
   lbl.textContent='⏳ Export en cours…';

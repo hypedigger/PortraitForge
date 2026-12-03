@@ -1242,6 +1242,34 @@ def _export_items(items, resize_to_original=None, install_to_pack=True,
             "mod": mod}
 
 
+def previous_export_info():
+    """Export precedent du jeu courant, pour le confirmer avant d'en refaire un.
+
+    Jeu a exporteur (mod, Switch) : les archives du dossier du mod (souvent un
+    seul fichier). Pack plat (PSX) : les textures du pack issues de l'app
+    (memes noms que dans _selected). date = la plus recente (epoch)."""
+    files = []
+    if EXPORTER is not None:
+        dest = EXPORTER.destination
+        if os.path.isdir(dest):
+            for r, _d, fs in os.walk(dest):
+                files += [os.path.join(r, f) for f in fs]
+        kind = "mod"
+    else:
+        if PACK_DIR and os.path.isdir(PACK_DIR) and os.path.isdir(EXPORT_DIR):
+            files = [os.path.join(PACK_DIR, n) for n in os.listdir(EXPORT_DIR)
+                     if os.path.isfile(os.path.join(PACK_DIR, n))]
+        kind = "pack"
+    if not files:
+        return {"exists": False, "kind": kind}
+    stats = [(os.path.getmtime(f), os.path.getsize(f), f) for f in files]
+    newest = max(stats)
+    return {"exists": True, "kind": kind, "count": len(stats),
+            "date": newest[0], "size": sum(s for _, s, _ in stats),
+            "file": os.path.basename(newest[2]) if len(stats) == 1 else None,
+            "dir": EXPORTER.destination if EXPORTER is not None else PACK_DIR}
+
+
 def export_style(style_key, pack_dir=None):
     """Exporte tous les personnages du style (selection explicite uniquement)."""
     sel = load_selections()

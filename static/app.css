@@ -12,6 +12,12 @@ button.primary:hover{background:linear-gradient(135deg,#10b981,#14b8a6);box-shad
 #btnGame:hover{border-color:#7c5cff;background:#2d2847}
 #btnQuit{border-color:#e5484d55;color:#ff9b9e;font-weight:bold;padding:6px 11px}
 #btnQuit:hover{background:#3a1b1f;border-color:#e5484d;color:#fff}
+/* confirmation d'export */
+.exprev{background:#2a2416;border:1px solid #f59e0b66;border-radius:8px;padding:10px 12px;color:#fcd34d;font-size:13px;line-height:1.6;margin:6px 0 10px}
+.exprev b{color:#fff3c4}
+.expdir{font-size:11px;color:#a8946a;word-break:break-all;margin-top:2px}
+.expmiss{font-size:13px;color:#cdd6e8;margin:6px 0}
+.expmiss a{color:#7cf}
 /* ecran de fermeture de l'app */
 #quitov{position:fixed;inset:0;z-index:400;background:#0b0d13e6;display:flex;align-items:center;justify-content:center}
 .quitbox{background:#1a1e2a;border:1px solid #2b3350;border-radius:14px;padding:22px 28px;min-width:360px;box-shadow:0 10px 40px #000c}

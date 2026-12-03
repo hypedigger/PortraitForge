@@ -887,6 +887,12 @@ class Handler(BaseHTTPRequestHandler):
                and os.path.exists(path):
                 mt = os.path.getmtime(path)
             self._json({"mtime": mt})
+        elif p == "/api/export_info":
+            # export precedent (mod ou pack) : confirme avant d'en refaire un
+            try:
+                self._json(xs.previous_export_info())
+            except Exception as e:
+                self._json({"exists": False, "error": str(e)[:200]})
         elif p.startswith("/api/genparams"):
             # parametres de generation d'une image (chunk PNG 'parameters',
             # format A1111 ecrit par save_png_with_params), parses en champs
