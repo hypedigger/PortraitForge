@@ -4,9 +4,6 @@
 
 PortraitForge drives a local [ComfyUI](https://github.com/comfyanonymous/ComfyUI) (SDXL img2img + ControlNet) to regenerate every character portrait of a game in the art styles of your choice, then helps you *curate* the results: compare, select, and export straight into a texture-replacement pack. Built for retro-game HD packs (PSX-era portraits → 1024px art), usable for any folder of portraits.
 
-![PortraitForge](docs/screenshot.png)
-*Shown with user-configured styles on a Xenogears HD pack — game art © its owners; no game assets are included in this repository.*
-
 ## Features
 
 **Generation**
