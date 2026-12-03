@@ -12,6 +12,11 @@ button.primary:hover{background:linear-gradient(135deg,#10b981,#14b8a6);box-shad
 #btnGame:hover{border-color:#7c5cff;background:#2d2847}
 #btnQuit{border-color:#e5484d55;color:#ff9b9e;font-weight:bold;padding:6px 11px}
 #btnQuit:hover{background:#3a1b1f;border-color:#e5484d;color:#fff}
+/* Tri : selection multiple (Shift / Ctrl) */
+.tcard.tsel{outline:3px solid #22d3ee;outline-offset:2px;box-shadow:0 0 12px #22d3ee66}
+.tcard.tdrag{opacity:.45}
+.trisel-hint{font-size:12px;color:var(--dim)}
+.trisel-hint a{color:#7cf}
 /* confirmation d'export */
 .exprev{background:#2a2416;border:1px solid #f59e0b66;border-radius:8px;padding:10px 12px;color:#fcd34d;font-size:13px;line-height:1.6;margin:6px 0 10px}
 .exprev b{color:#fff3c4}
@@ -27,9 +32,25 @@ button.primary:hover{background:linear-gradient(135deg,#10b981,#14b8a6);box-shad
 .quitbox p{margin:14px 0 0;color:#9ab;font-size:13px}
 #btnOpt{border-color:#38bdf855;color:#9adbff}
 #btnOpt:hover{border-color:#38bdf8;background:#1b2a3a}
-#status{font-size:12px;color:var(--dim);margin-left:auto}
+#btnHelp{margin-left:auto}  /* ?, Options et ⏻ toujours a droite de la 1re ligne */
 #btnOpt{white-space:nowrap}
-#prog{font-size:12px;color:#8fd}
+/* 2e ligne de l'en-tete, visible seulement pendant une generation */
+#genbar{flex-basis:100%;display:none;align-items:center;gap:12px;margin-top:2px;padding:7px 12px;
+ border-radius:12px;background:linear-gradient(90deg,#16213a,#14203a 60%,#102a33);
+ border:1px solid #2f4470;box-shadow:inset 0 0 0 1px #ffffff08,0 2px 10px #0006}
+#genbar.on{display:flex}
+#genbar.paused{background:linear-gradient(90deg,#2a2416,#231f14);border-color:#f59e0b66}
+.gbico{font-size:18px;display:inline-block;animation:gbspin 2.4s linear infinite;color:#7dd3fc}
+#genbar.paused .gbico{animation:none;color:#fcd34d}
+@keyframes gbspin{to{transform:rotate(360deg)}}
+.gbmain{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
+.gbtop{display:flex;gap:14px;align-items:baseline;min-width:0}
+#prog{font-size:12.5px;color:#6ee7b7;font-weight:600;white-space:nowrap}
+#status{font-size:12px;color:#a9b6d3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.gbbar{height:5px;background:#0d1322;border-radius:3px;overflow:hidden}
+#gbFill{height:100%;width:0;border-radius:3px;transition:width .6s;
+ background:linear-gradient(90deg,#4f46e5,#22d3ee);box-shadow:0 0 8px #22d3ee88}
+#genbar.paused #gbFill{background:linear-gradient(90deg,#b45309,#f59e0b);box-shadow:none}
 #todoWrap{font-size:13px;color:var(--dim);display:flex;align-items:center;gap:4px;cursor:pointer}
 #subbar{flex-basis:100%;display:flex;gap:10px;align-items:center;padding-top:6px;margin-top:4px;flex-wrap:wrap;
  border-top:1px solid;border-image:linear-gradient(90deg,#4f46e566,#22d3ee44,transparent) 1}
@@ -329,7 +350,7 @@ table.matrix{border-collapse:collapse}
 .optstyles .gotoStyleLnk{margin-left:auto;color:#7cf;font-size:12px;text-decoration:none}
 .optstyles .gotoStyleLnk:hover{text-decoration:underline}
 .deftxt{width:100%;box-sizing:border-box;margin:3px 0 8px;background:#181c22;border:1px solid #444;border-radius:6px;color:#ddd;padding:6px;font-size:11px;font-family:inherit;resize:vertical;min-height:44px}
-#btnPause,#btnClear{display:none;padding:5px 9px;font-size:13px}
+#btnPause,#btnClear{display:none;padding:5px 9px;font-size:13px;flex-shrink:0}
 .dangerbtn{background:#5a1f1f;border-color:#a33;color:#fbb}
 .dangerbtn:hover{background:#7a2a2a}
 #gamepopbg{position:fixed;inset:0;background:#000b;z-index:139;display:none}

@@ -2135,20 +2135,63 @@ function renderTri(){
    '<div class="hint" style="display:flex;gap:10px;align-items:center">Ordre des portraits (toutes les vues) : '+
    triSortSelectorsHtml()+
    '<span style="color:#8fd;font-size:12px">✋ glisse une vignette sur une autre pour la déplacer — au premier déplacement le tri passe en custom et l\'ordre affiché devient la base, mémorisée pour toutes les vues</span>'+
-   '</div><div class="triwrap" id="triwrap">';
+   '</div>'+
+   '<div class="hint trisel-hint">⇧ <b>Shift+clic</b> : sélectionner une plage (1er Shift+clic = point de départ, 2e = toute la plage entre les deux) · '+
+   '<b>Ctrl+clic</b> : ajouter / retirer · glisser un sprite sélectionné déplace toute la sélection · <b>Échap</b> : désélectionner'+
+   '<span id="triSelCount"></span></div>'+
+   '<div class="triwrap" id="triwrap">';
   for(const p of S.portraits){
     if(sexFilter&&effSexOf(p.stem)!==sexFilter) continue;
     const ex=S.excluded.includes(p.stem);
     h+='<div class="tcard '+(ex?'keep':'gen')+'" draggable="true" data-stem="'+p.stem+'" '+
-      'data-tip="'+p.stem+' · clic : basculer Stylisé / Garder l\'original · glisser : réordonner" '+
-      'onclick="toggleEx(\''+p.stem+'\')">'+
+      'data-tip="'+p.stem+' · clic : basculer Stylisé / Garder l\'original · Shift+clic : sélectionner une plage · Ctrl+clic : ajouter à la sélection · glisser : réordonner" '+
+      'onclick="triCardClick(event,\''+p.stem+'\')">'+
       '<img class="thumb" loading="lazy" src="/thumb/original/'+p.stem+'">'+
       '<div class="tst">'+(ex?'Garder l\'original':'Stylisé')+'</div></div>';
   }
   h+='</div>';
   c.innerHTML=h;
   triBindDnD();
+  triPaintSel();
 }
+/* ---------- selection multiple dans le Tri (comme l'Explorateur Windows) ---------- */
+let _triSel=new Set(), _triAnchor=null;
+function triVisibleStems(){return [...document.querySelectorAll('#triwrap .tcard')].map(c=>c.dataset.stem);}
+function triCardClick(ev,stem){
+  if(ev.shiftKey){
+    const list=triVisibleStems();
+    if(_triAnchor&&list.includes(_triAnchor)){
+      /* plage entre le point de depart et ce sprite (Ctrl+Shift : ajoute a la selection) */
+      const a=list.indexOf(_triAnchor), b=list.indexOf(stem);
+      if(!(ev.ctrlKey||ev.metaKey)) _triSel.clear();
+      for(let i=Math.min(a,b);i<=Math.max(a,b);i++) _triSel.add(list[i]);
+    }else{
+      _triSel=new Set([stem]);
+      _triAnchor=stem;
+    }
+    triPaintSel();
+    return;
+  }
+  if(ev.ctrlKey||ev.metaKey){
+    if(_triSel.has(stem)) _triSel.delete(stem); else _triSel.add(stem);
+    _triAnchor=stem;
+    triPaintSel();
+    return;
+  }
+  /* clic simple : comportement habituel (Stylise / Garder l'original) */
+  if(_triSel.size) triClearSel();
+  toggleEx(stem);
+}
+function triClearSel(){_triSel.clear();_triAnchor=null;triPaintSel();}
+function triPaintSel(){
+  for(const c of document.querySelectorAll('#triwrap .tcard')) c.classList.toggle('tsel',_triSel.has(c.dataset.stem));
+  const n=document.getElementById('triSelCount');
+  if(n) n.innerHTML=_triSel.size?(' — <b>'+_triSel.size+'</b> '+T('sélectionné(s)')+
+    ' <a href="#" onclick="event.preventDefault();triClearSel()">'+T('désélectionner')+'</a>'):'';
+}
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&mode==='tri'&&_triSel.size&&!(e.target&&/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))) triClearSel();
+});
 /* ---------- contour du resultat (strict / marge / libre) ---------- */
 const MASK_LABELS={strict:'🔒 Strict',margin:'↔ Marge',free:'🆓 Libre'};
 function gameMaskDefault(){return (S.game&&S.game.mask_mode)||'strict';}
@@ -2322,7 +2365,15 @@ async function triSetSort2(v){
 let _dragStem=null;
 function triBindDnD(){
   for(const card of document.querySelectorAll('#triwrap .tcard')){
-    card.ondragstart=e=>{_dragStem=card.dataset.stem;e.dataTransfer.effectAllowed='move';};
+    card.ondragstart=e=>{
+      _dragStem=card.dataset.stem;
+      e.dataTransfer.effectAllowed='move';
+      /* glisser un sprite selectionne = deplacer toute la selection */
+      if(_triSel.has(_dragStem)&&_triSel.size>1){
+        for(const c of document.querySelectorAll('#triwrap .tcard.tsel')) c.classList.add('tdrag');
+      }
+    };
+    card.ondragend=()=>{for(const c of document.querySelectorAll('#triwrap .tdrag')) c.classList.remove('tdrag');};
     card.ondragover=e=>{e.preventDefault();card.classList.add('dragover');};
     card.ondragleave=()=>card.classList.remove('dragover');
     card.ondrop=e=>{e.preventDefault();card.classList.remove('dragover');triDrop(card.dataset.stem);};
@@ -2331,10 +2382,16 @@ function triBindDnD(){
 async function triDrop(target){
   if(!_dragStem||_dragStem===target){_dragStem=null;return;}
   const stems=S.portraits.map(p=>p.stem);
-  const from=stems.indexOf(_dragStem), toOrig=stems.indexOf(target);
-  if(from<0||toOrig<0){_dragStem=null;return;}
-  stems.splice(from,1);
-  stems.splice(stems.indexOf(target)+(from<toOrig?1:0),0,_dragStem);
+  /* sprites deplaces : la selection si on glisse l'un d'eux, sinon le seul sprite */
+  const moving=(_triSel.has(_dragStem)&&_triSel.size>1)
+    ?stems.filter(s=>_triSel.has(s)):[_dragStem];
+  const mset=new Set(moving);
+  const from=stems.indexOf(moving[0]), toOrig=stems.indexOf(target);
+  if(from<0||toOrig<0||mset.has(target)){_dragStem=null;return;}
+  /* comme pour un seul sprite : vers le bas -> apres la cible, vers le haut -> avant */
+  const rest=stems.filter(s=>!mset.has(s));
+  rest.splice(rest.indexOf(target)+(from<toOrig?1:0),0,...moving);
+  stems.length=0; stems.push(...rest);
   _dragStem=null;
   /* appliquer localement (toutes les vues suivent) puis persister */
   const byStem={}; for(const p of S.portraits) byStem[p.stem]=p;
@@ -2751,26 +2808,32 @@ async function applyQueueStatus(q){
     document.getElementById('btnPause').style.display=active?'inline-block':'none';
     document.getElementById('btnClear').style.display=(q.pending>0)?'inline-block':'none';
     document.getElementById('btnPause').textContent=qPaused?'▶':'⏸';
-    let txt=qPaused?'⏸ EN PAUSE | ':'';
+    /* barre de generation (2e ligne de l'en-tete) : visible seulement si la
+       file a du travail ; progression + temps restant a gauche, image en
+       cours et attente a droite */
+    const gb=document.getElementById('genbar');
+    gb.classList.toggle('on',!!active);
+    gb.classList.toggle('paused',!!qPaused);
+    let txt=qPaused?'⏸ EN PAUSE · ':'';
     if(q.current){
-      txt='génère : '+q.current+' ⏱'+fmtDur(q.elapsed||0);
+      txt+='génère : '+q.current+' ⏱'+fmtDur(q.elapsed||0);
       if(q.avg) txt+=' / ~'+fmtDur(q.avg);
-      txt+=' | ';
+      txt+=' · ';
     }
     txt+=q.pending+' en attente';
-    if(q.avg&&(q.current||q.pending)){
-      const rem=q.pending*q.avg+(q.current?Math.max(5,q.avg-(q.elapsed||0)):0);
-      txt+=' | reste ~'+fmtDur(rem);
-    }
-    if(q.errors.length) txt+=' | erreur : '+q.errors[q.errors.length-1];
-    document.getElementById('status').textContent=txt;
+    if(q.errors.length) txt+=' · erreur : '+q.errors[q.errors.length-1];
+    const st=document.getElementById('status');
+    st.textContent=txt;
+    st.title=txt; /* texte complet au survol s'il est tronque */
     const pr=document.getElementById('prog');
+    const rem=q.avg?(q.pending*q.avg+(q.current?Math.max(5,q.avg-(q.elapsed||0)):0)):0;
     if(q.batch_total&&(q.pending||q.current)){
-      pr.textContent='génération : '+q.batch_done+'/'+q.batch_total+' ('+
-        Math.round(100*q.batch_done/q.batch_total)+'%)'+
-        (q.avg?(' — reste ~'+fmtDur(q.pending*q.avg+(q.current?Math.max(5,q.avg-(q.elapsed||0)):0))):'');
+      const pct=Math.round(100*q.batch_done/q.batch_total);
+      pr.textContent=q.batch_done+' / '+q.batch_total+' ('+pct+' %)'+(rem?' — reste ~'+fmtDur(rem):'');
+      document.getElementById('gbFill').style.width=pct+'%';
     }else{
-      pr.textContent='';
+      pr.textContent=(q.pending||q.current)?(rem?'reste ~'+fmtDur(rem):''):'';
+      document.getElementById('gbFill').style.width='0%';
     }
     const now=q.pending+(q.current?1:0);
     _pendingKeys=q.pending_keys||{};
