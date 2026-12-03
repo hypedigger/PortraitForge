@@ -63,7 +63,7 @@ game in `games.json` (edit the file by hand, the 🎮 dialog only knows flat pac
               "toolkit_dir": "D:\\mods\\13sentinels_texmod",
               "export_dir":  "D:\\mods\\13sentinels_texmod\\export",
               "import_dir":  "D:\\mods\\13sentinels_texmod\\import",
-              "load_dir":    "%APPDATA%\\yuzu\\load",
+              "load_dir":    "%APPDATA%\\eden\\load",
               "mod_name":    "My 13S textures",
               "texconv":     ""}
 }

@@ -9,7 +9,7 @@ les archives du jeu en mod LayeredFS (cas de 13 Sentinels: Aegis Rim sur Switch)
                "toolkit_dir": "<dossier contenant import_mod.py et restyle_chain.py>",
                "export_dir":  "<dossier de l'export du toolkit, avec manifest.json>",
                "import_dir":  "<dossier d'import du toolkit>",
-               "load_dir":    "%APPDATA%\\yuzu\\load",
+               "load_dir":    "%APPDATA%\\eden\\load",
                "mod_name":    "Mon mod",
                "texconv":     ""}            # optionnel : chemin de texconv.exe (meilleur encodage BC7)
 
