@@ -3002,10 +3002,27 @@ async function lbOpen(mode){
   const src=document.getElementById('lbimg').getAttribute('src');
   if(src) await fetch('/api/open',{method:'POST',body:JSON.stringify({url:src,mode:mode})});
 }
+/* zoom sur un original (clic droit) : nom du fichier sous l'image + copie */
+function lbNameUpdate(full){
+  const box=document.getElementById('lbname');
+  const m=!lbCtx&&/^\/img\/original\/(.+)$/.exec(full||'');
+  if(!m){box.style.display='none';return;}
+  const stem=decodeURIComponent(m[1]);
+  const p=(S.portraits||[]).find(x=>x.stem===stem);
+  document.getElementById('lbnameTxt').textContent=p?p.name:stem+'.png';
+  box.style.display='flex';
+}
+function lbCopyName(){
+  const t=document.getElementById('lbnameTxt').textContent;
+  navigator.clipboard.writeText(t)
+    .then(()=>toast(T('📋 Nom copié : ')+t))
+    .catch(()=>toast(T('❌ Copie impossible')));
+}
 function lbShow(full){
   const lbi=document.getElementById('lbimg');
   const ob=document.getElementById('lborigbox');
   lbApplyMode();
+  lbNameUpdate(full);
   if(lbCtx){
     document.getElementById('lborig').src='/img/original/'+lbCtx.stem;
     document.getElementById('lborigcap').textContent='original';
@@ -3195,7 +3212,9 @@ function lbSetBg(v){
   fetch('/api/settings',{method:'POST',body:JSON.stringify({lb_bg:v})}).catch(()=>{});
 }
 function lbApplyMode(){
-  const dense=!!(S&&S.settings&&S.settings.lb_dense);
+  /* mode dense = comparer les versions d'un style : sans contexte (zoom sur
+     un original), affichage classique, sinon la grille resterait vide */
+  const dense=!!(S&&S.settings&&S.settings.lb_dense)&&!!lbCtx;
   lbApplyBg();
   /* cadre des mots de generation : colonne de droite en dense (aligne avec le
      haut de l'image D), flottant bas-droite en classique */

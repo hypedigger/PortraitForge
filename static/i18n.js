@@ -21,6 +21,8 @@ const PF_I18N_EN = {
   "Ordre :": "Order:", "par nom": "by name", "custom (glisser-déposer)": "custom (drag and drop)",
   "ordre des colonnes d'artistes dans toutes les vues": "order of the artist columns in every view",
   "glisser pour déplacer": "drag to move", "changer de jeu": "switch game",
+  "copier le nom de l'image dans le presse-papiers": "copy the image name to the clipboard",
+  "📋 Nom copié : ": "📋 Name copied: ", "❌ Copie impossible": "❌ Copy failed",
   "une image par personnage, celle qui sera exportée vers le jeu": "one image per character, the one exported to the game",
   "choisir les images": "pick the images",
   "Génération": "Generation",

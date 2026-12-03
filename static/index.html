@@ -323,6 +323,7 @@
   </div>
   <div id="lbimgbox">
    <img id="lbimg" data-tipdelay="250">
+   <div id="lbname" onclick="event.stopPropagation()"><span id="lbnameTxt"></span><button onclick="lbCopyName()" title="copier le nom de l'image dans le presse-papiers">📋 copier</button></div>
    <div id="lbicons" onclick="event.stopPropagation()">
     <button onclick="lbOpen('folder')" title="ouvrir le dossier dans l'explorateur">📂</button>
     <button onclick="lbOpen('file')" title="ouvrir l'image dans le visualiseur système">🖼</button>
