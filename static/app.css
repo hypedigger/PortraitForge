@@ -144,6 +144,8 @@ button.primary:hover{background:linear-gradient(135deg,#10b981,#14b8a6);box-shad
 #dnexpl{font-size:12px;color:#cde;background:#181c22;border-radius:8px;padding:7px 9px;margin:8px 0}
 .qty{display:flex;align-items:center;gap:8px;margin:6px 0}
 .qty input{width:60px;text-align:center}
+/* bouton selectionne au clavier (Lancer par defaut : Entree = lancer) */
+#pop .actions button:focus-visible,#pop .actions button.primary:focus{outline:2px solid #6ee7b7;outline-offset:2px;box-shadow:0 0 10px #10b98166}
 /* boutons Annuler / Generer : toujours visibles en bas, le contenu defile dessus */
 #pop .actions{display:flex;gap:8px;justify-content:flex-end;margin:8px -16px -14px;
  position:sticky;bottom:-14px;z-index:3;padding:10px 16px 12px;

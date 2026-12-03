@@ -988,6 +988,9 @@ function showPop(ev,st,stem,kind){
   const ph=pop.offsetHeight;
   pop.style.top=Math.max(8,Math.min(vh-ph-10,r.bottom+8))+'px';
   popPreviewInit();
+  /* bouton Lancer selectionne par defaut (Entree = lancer) */
+  const go=pop.querySelector('.actions button.primary');
+  if(go) go.focus({preventScroll:true});
 }
 function hidePop(){document.getElementById('pop').style.display='none';popCtx=null;}
 /* taille du popup redimensionne a la poignee : memorisee et reappliquee
@@ -3445,6 +3448,15 @@ document.addEventListener('keydown',e=>{
   if(document.getElementById('pop').style.display==='block'||
      document.getElementById('optpop').style.display==='block'){
     if(e.key==='Escape'){hidePop();optClose();hideCtx();}
+    /* Entree dans le popup de generation = Lancer ; sauf dans une zone de
+       texte multiligne (retour a la ligne) et sur un bouton (Entree l'active
+       deja : evite un double lancement si Annuler a le focus) */
+    else if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&popCtx&&
+            document.getElementById('pop').style.display==='block'&&
+            !(e.target&&/TEXTAREA|BUTTON/.test(e.target.tagName))){
+      e.preventDefault();
+      launchRegen();
+    }
     return;
   }
   /* saisie dans un champ : laisser le clavier au champ */
