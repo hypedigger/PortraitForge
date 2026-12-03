@@ -1807,6 +1807,7 @@ function verOpen(ev,stem,sk){
   }
   h+='</div>';
   document.getElementById('verpop').innerHTML=h;
+  document.getElementById('verpop').classList.remove('compact');
   document.getElementById('verpop').style.display='block';
   document.getElementById('verpopbg').style.display='block';
 }
@@ -1854,7 +1855,8 @@ async function verPick(key,f){
   verClose(); render();
 }
 function verClose(){
-  document.getElementById('verpop').style.display='none';
+  const vp=document.getElementById('verpop');
+  vp.style.display='none'; vp.classList.remove('compact');
   document.getElementById('verpopbg').style.display='none';
   verNavHide();
   render();
@@ -1913,7 +1915,7 @@ function verOpenAll(ev,stem){
   }
   h+='<div style="display:flex;justify-content:flex-end;margin-top:10px"><button onclick="verClose()">Fermer</button></div>';
   const vp=document.getElementById('verpop');
-  vp.innerHTML=h;
+  vp.innerHTML=h; vp.classList.remove('compact');
   vp.style.display='block';
   vp.scrollTop=0;
   document.getElementById('verpopbg').style.display='block';
@@ -2700,22 +2702,31 @@ function fmtBytes(n){
 function showExportReport(missing,info){
   missing=missing||[];
   const n=S.portraits.filter(p=>{const c=finalChoice(p.stem);return c&&!c.none;}).length;
-  let h='<h3>📤 '+T('Confirmer l\'export')+'</h3>';
+  let h='<button class="popx" onclick="verClose()" data-tip="'+T('Fermer')+'">✕</button>'+
+    '<h3>📤 '+T('Confirmer l\'export')+'</h3>';
+  /* resume chiffre : ce qui part / ce qui reste d'origine */
+  h+='<div class="expstats">';
+  if(mode==='detail') h+='<div class="expstat ok"><div class="num">🎨</div><div class="lbl">'+T('Exporter ce style')+'</div></div>';
+  else h+='<div class="expstat ok"><div class="num">'+n+'</div><div class="lbl">'+T('images à exporter')+'</div></div>';
+  if(missing.length){
+    h+='<div class="expstat miss"><div class="num">'+missing.length+'</div><div class="lbl">'+
+      (missing.length>1?T('personnages sans image choisie'):T('personnage sans image choisie'))+
+      '<br><span class="sub">'+T('leur texture d\'origine reste en place')+'</span> · '+
+      '<a href="#" onclick="event.preventDefault();expMissToggle(this)">'+T('afficher')+'</a></div></div>';
+  }
+  h+='</div>';
   if(info&&info.exists){
     const what=info.kind==='mod'
       ?(info.count===1?(T('le mod')+' <b>'+_esc(info.file)+'</b> ('+fmtBytes(info.size)+')')
                      :(info.count+' '+T('fichiers du mod')+' ('+fmtBytes(info.size)+')'))
       :('<b>'+info.count+'</b> '+T('textures installées dans le pack'));
-    h+='<div class="exprev">⚠ '+T('Un export précédent existe : ')+what+'<br>'+
+    h+='<div class="exprev"><div class="exprevh">⚠ '+T('Un export précédent existe : ')+what+'</div>'+
       T('dernière modification le ')+'<b>'+fmtDateTime(info.date)+'</b> — '+
       T('il sera remplacé par ce nouvel export.')+
-      '<div class="expdir">'+_esc(info.dir||'')+'</div></div>';
+      '<div class="expdir">📁 '+_esc(info.dir||'')+'</div></div>';
   }
   if(missing.length){
-    h+='<div class="expmiss">'+missing.length+' '+(missing.length>1?T('personnages sans image choisie'):T('personnage sans image choisie'))+
-      ' '+T('— leur texture d\'origine reste en place.')+
-      ' <a href="#" onclick="event.preventDefault();expMissToggle(this)">'+T('afficher')+'</a></div>'+
-      '<div id="expMissList" style="display:none;flex-wrap:wrap;gap:10px;margin-top:8px">';
+    h+='<div id="expMissList" style="display:none;flex-wrap:wrap;gap:10px;margin-top:8px">';
     for(const p of missing){
       h+='<div class="vcell" style="width:110px;text-align:center" onclick="verOpenAll(event,\''+p.stem+'\')" data-tip="'+_esc(p.stem)+' · clic : toutes les versions">'+
         '<img class="thumb" loading="lazy" src="/thumb/original/'+p.stem+'" style="width:110px;height:110px;object-fit:contain">'+
@@ -2723,18 +2734,21 @@ function showExportReport(missing,info){
     }
     h+='</div>';
   }
-  h+='<div style="display:flex;justify-content:flex-end;gap:10px;margin-top:14px">'+
+  h+='<div class="expact">'+
     '<button onclick="verClose()">'+T('Annuler')+'</button>'+
-    '<button class="primary" onclick="verClose();exportSel(true)">'+
+    '<button class="primary" id="expGo" onclick="verClose();exportSel(true)">📤 '+
       (mode==='detail'?T('Exporter ce style'):(T('Exporter')+' ('+n+' '+T('portraits')+')'))+'</button></div>';
   const vp=document.getElementById('verpop');
-  vp.innerHTML=h; vp.style.display='block'; vp.scrollTop=0;
+  vp.innerHTML=h; vp.classList.add('compact'); vp.style.display='block'; vp.scrollTop=0;
   document.getElementById('verpopbg').style.display='block';
+  const go=document.getElementById('expGo'); if(go) go.focus(); /* Entree = exporter */
 }
 function expMissToggle(a){
   const l=document.getElementById('expMissList');
   const open=l.style.display==='none';
   l.style.display=open?'flex':'none';
+  /* liste affichee : la fenetre passe en grand ; masquee : redevient compacte */
+  document.getElementById('verpop').classList.toggle('compact',!open);
   a.textContent=open?T('masquer'):T('afficher');
 }
 /* ---------- voile d'attente pendant l'export / la reconstruction du mod ----------
@@ -2802,6 +2816,7 @@ async function exportSel(force){
     else if(r.pack_found) msg+=' — '+r.installed+' installés dans le pack ('+r.backed_up+' backups créés)';
     else msg+=' — pack introuvable, installation ignorée';
     toast(msg);
+    if(r.mod?r.mod.ok:r.pack_found) playExported(); /* export complet sans erreur */
   }catch(e){
     toast('❌ Erreur pendant l\'export');
   }
@@ -2983,6 +2998,25 @@ function playDone(){
       g.gain.exponentialRampToValueAtTime(0.0001,t0+dt+1.4);
       o.connect(g);g.connect(ctx.destination);
       o.start(t0+dt);o.stop(t0+dt+1.5);
+    });
+  }catch(e){}
+}
+/* fanfare courte (sol-do-mi-sol aigu, triangle) quand un export se termine sans erreur :
+   distincte du carillon de fin de generation */
+function playExported(){
+  try{
+    if(!_audioCtx) _audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+    const ctx=_audioCtx;
+    if(ctx.state==='suspended') ctx.resume();
+    const t0=ctx.currentTime;
+    [[392.00,0,0.5],[523.25,0.11,0.5],[659.25,0.22,0.5],[1046.50,0.36,1.3]].forEach(([f,dt,len])=>{
+      const o=ctx.createOscillator(),g=ctx.createGain();
+      o.type='triangle';o.frequency.value=f;
+      g.gain.setValueAtTime(0,t0+dt);
+      g.gain.linearRampToValueAtTime(0.12,t0+dt+0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001,t0+dt+len);
+      o.connect(g);g.connect(ctx.destination);
+      o.start(t0+dt);o.stop(t0+dt+len+0.05);
     });
   }catch(e){}
 }

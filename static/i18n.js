@@ -88,6 +88,7 @@ const PF_I18N_EN = {
   "personnages sans image choisie": "characters without a chosen image",
   "personnage sans image choisie": "character without a chosen image",
   "— leur texture d'origine reste en place.": "— their original texture stays in place.",
+  "images à exporter": "images to export", "leur texture d'origine reste en place": "their original texture stays in place",
   "afficher": "show", "masquer": "hide", "Exporter ce style": "Export this style", "portraits": "portraits",
   "fermer PortraitForge : arrête ComfyUI, puis le serveur (la file d'attente est conservée)": "quit PortraitForge: stops ComfyUI, then the server (the queue is kept)",
   "Fermer PortraitForge ?\n\nComfyUI sera arrêté en premier, puis le serveur.": "Quit PortraitForge?\n\nComfyUI will be stopped first, then the server.",
